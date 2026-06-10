@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ahilan Pal Newsletter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #F7F4EE; --fg: #131624; --muted: #7a7a8c;
+      --border: #d4d0c8; --accent: #8b1a2e; --card: #faf8f4;
+      --secondary: #eeebe3;
+      --serif: 'Playfair Display', Georgia, serif;
+      --sans: 'Inter', Arial, sans-serif;
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family: var(--sans); background: var(--bg); color: var(--fg); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    button { cursor: pointer; border: none; background: none; font-family: var(--sans); }
+
+    /* SPLASH */
+    #splash {
+      position: fixed; inset: 0; z-index: 1000;
+      background: var(--fg); display: flex; flex-direction: column;
+      align-items: center; justify-content: center; overflow: hidden;
+      transition: opacity 0.8s ease;
+    }
+    #splash.fade-out { opacity: 0; pointer-events: none; }
+    .splash-lines { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 2.5rem 0; pointer-events: none; opacity: 0.08; }
+    .splash-lines div { width: 100%; height: 1px; background: var(--bg); }
+    .splash-top { position: absolute; top: 2rem; left: 0; right: 0; text-align: center; color: rgba(247,244,238,0.45); font-family: var(--sans); font-size: 9px; text-transform: uppercase; letter-spacing: 0.35em; opacity: 0; transform: translateY(-8px); transition: opacity 0.7s ease 0.2s, transform 0.7s ease 0.2s; }
+    .splash-bottom { position: absolute; bottom: 2rem; left: 0; right: 0; text-align: center; color: rgba(247,244,238,0.25); font-family: var(--sans); font-size: 9px; text-transform: uppercase; letter-spacing: 0.3em; opacity: 0; transform: translateY(8px); transition: opacity 0.7s ease 0.5s, transform 0.7s ease 0.5s; }
+    .splash-center { display: flex; flex-direction: column; align-items: center; gap: 1.5rem; }
+    .splash-monogram { width: 96px; height: 96px; border: 2px solid rgba(247,244,238,0.8); display: flex; align-items: center; justify-content: center; position: relative; opacity: 0; transform: scale(0.85); transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.34,1.56,0.64,1); }
+    .splash-monogram::before, .splash-monogram::after, .splash-monogram .c3, .splash-monogram .c4 { content: ''; position: absolute; width: 16px; height: 16px; border-color: var(--bg); border-style: solid; }
+    .splash-monogram::before { top: -2px; left: -2px; border-width: 2px 0 0 2px; }
+    .splash-monogram::after { top: -2px; right: -2px; border-width: 2px 2px 0 0; }
+    .splash-monogram .c3 { bottom: -2px; left: -2px; border-width: 0 0 2px 2px; }
+    .splash-monogram .c4 { bottom: -2px; right: -2px; border-width: 0 2px 2px 0; }
+    .splash-monogram span { font-family: var(--serif); font-size: 40px; font-weight: 700; color: var(--bg); line-height: 1; }
+    .splash-name { font-family: var(--serif); font-size: clamp(2rem, 6vw, 4rem); font-weight: 700; color: var(--bg); line-height: 1; opacity: 0; transform: translateY(20px); transition: opacity 0.7s ease 0.15s, transform 0.7s ease 0.15s; }
+    .splash-rule { width: 160px; height: 1px; position: relative; overflow: hidden; }
+    .splash-rule-bg { position: absolute; inset: 0; background: rgba(247,244,238,0.3); }
+    .splash-rule-fill { position: absolute; top: 0; bottom: 0; left: 0; background: var(--bg); width: 0; transition: width 0.8s ease 0.3s; }
+    .splash-tagline { font-family: var(--sans); font-size: 11px; font-weight: 500; color: rgba(247,244,238,0.55); text-transform: uppercase; letter-spacing: 0.3em; opacity: 0; transform: translateY(10px); transition: opacity 0.7s ease 0.45s, transform 0.7s ease 0.45s; }
+    .splash-animate .splash-top, .splash-animate .splash-bottom, .splash-animate .splash-name, .splash-animate .splash-tagline { opacity: 1; transform: none; }
+    .splash-animate .splash-monogram { opacity: 1; transform: scale(1); }
+    .splash-animate .splash-rule-fill { width: 100%; }
+
+    /* LAYOUT */
+    #app { display: flex; flex-direction: column; min-height: 100vh; }
+    .page { display: none; flex-direction: column; min-height: 100vh; }
+    .page.active { display: flex; }
+    .top-rule { width: 100%; height: 3px; background: var(--fg); flex-shrink: 0; }
+
+    /* HEADER */
+    .site-header { border-bottom: 1px solid var(--border); padding: 1rem 1.5rem; }
+    .site-header .inner { max-width: 64rem; margin: 0 auto; width: 100%; display: flex; align-items: center; justify-content: space-between; }
+    .logo-wrap { display: flex; align-items: center; gap: 1rem; }
+    .ap-logo { width: 48px; height: 48px; background: var(--fg); border: 2px solid var(--fg); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ap-logo span { font-family: var(--serif); font-weight: 700; font-size: 18px; color: var(--bg); line-height: 1; }
+    .logo-text h2 { font-family: var(--serif); font-size: 18px; font-weight: 600; color: var(--fg); }
+    .logo-text p { font-size: 10px; text-transform: uppercase; letter-spacing: 0.2em; color: var(--muted); margin-top: 2px; }
+    .btn-sub { background: var(--fg); color: var(--bg); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.18em; padding: 0.75rem 2rem; transition: opacity 0.2s; }
+    .btn-sub:hover { opacity: 0.8; }
+
+    /* HERO */
+    .hero { flex: 1; padding: 3.5rem 1.5rem; max-width: 64rem; margin: 0 auto; width: 100%; display: flex; flex-direction: column; }
+    .hero-body { display: flex; flex-direction: column; gap: 2.5rem; }
+    @media (min-width: 900px) { .hero-body { flex-direction: row; align-items: flex-start; gap: 4rem; } }
+    .hero-text { flex: 1; }
+    .section-label { display: inline-block; border: 1px solid var(--fg); color: var(--fg); font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.2em; padding: 0.35rem 0.75rem; margin-bottom: 1.5rem; }
+    h1.headline { font-family: var(--serif); font-weight: 800; font-size: clamp(2.5rem, 5vw, 3.75rem); line-height: 1.08; color: var(--fg); margin-bottom: 1.5rem; }
+    .accent-rule { width: 64px; height: 2px; background: var(--accent); margin-bottom: 2rem; }
+    .hero-desc { color: var(--muted); font-size: 1.1rem; line-height: 1.7; max-width: 36rem; margin-bottom: 2.5rem; }
+    .btn-primary { display: inline-block; background: var(--fg); color: var(--bg); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.18em; padding: 1rem 2.5rem; transition: opacity 0.2s; border: none; cursor: pointer; font-family: var(--sans); }
+    .btn-primary:hover { opacity: 0.8; }
+
+    /* QR CARD */
+    .qr-card { flex-shrink: 0; border: 1px solid var(--border); background: var(--card); padding: 1.5rem; display: flex; flex-direction: column; align-items: center; gap: 1rem; width: 220px; }
+    .qr-card-label { width: 100%; text-align: center; border-bottom: 1px solid var(--border); padding-bottom: 0.75rem; font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.25em; color: var(--muted); }
+    .qr-frame { padding: 10px; border: 2px solid var(--fg); position: relative; }
+    .qr-frame::before, .qr-frame::after, .qr-frame .c3, .qr-frame .c4 { content: ''; position: absolute; width: 14px; height: 14px; border-style: solid; border-color: var(--accent); }
+    .qr-frame::before { top: -2px; left: -2px; border-width: 3px 0 0 3px; }
+    .qr-frame::after { top: -2px; right: -2px; border-width: 3px 3px 0 0; }
+    .qr-frame .c3 { bottom: -2px; left: -2px; border-width: 0 0 3px 3px; }
+    .qr-frame .c4 { bottom: -2px; right: -2px; border-width: 0 3px 3px 0; }
+    #qrcode canvas, #qrcode img { display: block; }
+    .qr-meta { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .ap-mini { width: 22px; height: 22px; background: var(--fg); display: flex; align-items: center; justify-content: center; }
+    .ap-mini span { font-family: var(--serif); font-weight: 700; font-size: 8px; color: var(--bg); line-height: 1; }
+    .qr-meta h3 { font-family: var(--serif); font-size: 12px; font-weight: 700; color: var(--fg); text-align: center; line-height: 1.3; }
+    .qr-meta p { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.18em; }
+    .btn-dl { width: 100%; border: 1px solid var(--fg); color: var(--fg); font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.18em; padding: 0.5rem; cursor: pointer; font-family: var(--sans); background: none; transition: background 0.2s, color 0.2s; }
+    .btn-dl:hover { background: var(--fg); color: var(--bg); }
+    .qr-hint { font-size: 10px; color: var(--muted); text-align: center; max-width: 220px; margin-top: 0.5rem; line-height: 1.5; }
+
+    /* FEATURES */
+    .features { border-top: 1px solid var(--border); margin-top: 4rem; padding-top: 2.5rem; display: grid; grid-template-columns: 1fr; gap: 2rem; }
+    @media (min-width: 600px) { .features { grid-template-columns: repeat(3, 1fr); } }
+    .feature-col .cat { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.2em; color: var(--muted); margin-bottom: 0.5rem; }
+    .feature-col h3 { font-family: var(--serif); font-size: 15px; font-weight: 600; color: var(--fg); margin-bottom: 0.4rem; }
+    .feature-col p { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+    /* FOOTER */
+    .site-footer { border-top: 1px solid var(--border); padding: 1.25rem 1.5rem; }
+    .site-footer .inner { max-width: 64rem; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; }
+    .site-footer p { font-size: 11px; color: var(--muted); }
+    .site-footer .vol { text-transform: uppercase; letter-spacing: 0.2em; }
+
+    /* MODAL */
+    #modal-overlay { display: none; position: fixed; inset: 0; z-index: 200; background: rgba(19,22,36,0.65); backdrop-filter: blur(4px); align-items: center; justify-content: center; padding: 1rem; }
+    #modal-overlay.open { display: flex; }
+    .modal { background: var(--bg); width: 100%; max-width: 440px; max-height: 92vh; overflow-y: auto; box-shadow: 0 32px 64px rgba(0,0,0,0.22); }
+    .modal-top-bar { height: 3px; background: var(--fg); }
+    .modal-body { padding: 1.75rem; }
+    .modal-head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem; }
+    .modal-logo { width: 40px; height: 40px; background: var(--fg); border: 2px solid var(--fg); flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .modal-logo span { font-family: var(--serif); font-weight: 700; font-size: 13px; color: var(--bg); line-height: 1; }
+    .modal-title h3 { font-family: var(--serif); font-weight: 700; font-size: 16px; color: var(--fg); }
+    .modal-title p { font-size: 10px; text-transform: uppercase; letter-spacing: 0.2em; color: var(--muted); margin-top: 2px; }
+    .modal-divider { border: none; border-top: 1px solid var(--border); margin-bottom: 1.5rem; }
+    .form-section-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.15em; color: var(--muted); margin-bottom: 1rem; display: block; }
+    .form-group { margin-bottom: 1rem; }
+    .form-group label { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.15em; color: var(--fg); margin-bottom: 6px; }
+    .form-group label .req { color: var(--accent); }
+    .form-group input { width: 100%; border: 1px solid var(--border); padding: 0.65rem 0.75rem; font-size: 13px; font-family: var(--sans); background: var(--bg); color: var(--fg); outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+    .form-group input:focus { border-color: var(--fg); box-shadow: 0 0 0 2px rgba(19,22,36,0.12); }
+    .form-group input.error { border-color: #c0392b; }
+    .form-group .err-msg { font-size: 11px; color: #c0392b; margin-top: 4px; }
+    .sp-toggle { border: 1px solid var(--border); padding: 1rem; margin-bottom: 1rem; }
+    .sp-toggle label { display: flex; align-items: flex-start; gap: 0.75rem; cursor: pointer; }
+    .sp-toggle input[type="checkbox"] { width: 16px; height: 16px; margin-top: 2px; flex-shrink: 0; accent-color: var(--fg); }
+    .sp-toggle .sp-label-text p:first-child { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.15em; color: var(--fg); }
+    .sp-toggle .sp-label-text p:last-child { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .sp-details { display: none; border-left: 2px solid var(--fg); padding-left: 1rem; margin-bottom: 1rem; }
+    .sp-details.show { display: block; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    .btn-submit { width: 100%; background: var(--fg); color: var(--bg); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.18em; padding: 0.9rem; cursor: pointer; border: none; font-family: var(--sans); transition: opacity 0.2s; margin-top: 0.5rem; }
+    .btn-submit:hover { opacity: 0.8; }
+    .form-note { font-size: 10px; color: var(--muted); text-align: center; margin-top: 0.75rem; }
+    .success-state { padding: 2rem 0; text-align: center; }
+    .success-state .check { width: 42px; height: 42px; background: var(--fg); color: var(--bg); font-size: 20px; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; }
+    .success-state h3 { font-family: var(--serif); font-size: 18px; color: var(--fg); margin-bottom: 4px; }
+    .success-state p { font-size: 13px; color: var(--muted); }
+
+    /* DASHBOARD */
+    .dash-header { border-bottom: 1px solid var(--border); padding: 1rem 1.5rem; }
+    .dash-header .inner { max-width: 76rem; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; }
+    .ap-logo-sm { width: 44px; height: 44px; background: var(--fg); border: 2px solid var(--fg); flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .ap-logo-sm span { font-family: var(--serif); font-weight: 700; font-size: 15px; color: var(--bg); line-height: 1; }
+    .dash-logo-wrap { display: flex; align-items: center; gap: 1rem; }
+    .dash-logo-text h2 { font-family: var(--serif); font-weight: 700; font-size: 16px; color: var(--fg); }
+    .dash-logo-text p { font-size: 10px; text-transform: uppercase; letter-spacing: 0.2em; color: var(--muted); margin-top: 2px; }
+    .sp-badge { display: inline-block; border: 1px solid var(--fg); font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; padding: 1px 6px; margin-left: 6px; vertical-align: middle; }
+    .ticker { background: var(--fg); color: var(--bg); padding: 0.5rem 1.5rem; }
+    .ticker .inner { max-width: 76rem; margin: 0 auto; display: flex; align-items: center; gap: 1rem; }
+    .ticker-label { font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.2em; opacity: 0.6; border: 1px solid rgba(247,244,238,0.25); padding: 2px 8px; flex-shrink: 0; }
+    .ticker-text { flex: 1; overflow: hidden; }
+    .ticker-text a { font-size: 12px; opacity: 0.9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; color: var(--bg); }
+    .ticker-text a:hover { opacity: 1; }
+    .ticker-refresh { font-size: 9px; text-transform: uppercase; letter-spacing: 0.2em; opacity: 0.55; cursor: pointer; flex-shrink: 0; color: var(--bg); background: none; border: none; font-family: var(--sans); transition: opacity 0.2s; }
+    .ticker-refresh:hover { opacity: 1; }
+    .dash-main { max-width: 76rem; margin: 0 auto; padding: 2.5rem 1.5rem; flex: 1; }
+    .section-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 1.5rem; }
+    .section-head .sub { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.2em; color: var(--muted); margin-bottom: 4px; }
+    .section-head h2 { font-family: var(--serif); font-weight: 700; font-size: 1.5rem; color: var(--fg); }
+    .btn-reload { font-size: 11px; text-transform: uppercase; letter-spacing: 0.18em; color: var(--muted); border: 1px solid var(--border); padding: 0.5rem 1rem; cursor: pointer; font-family: var(--sans); background: none; transition: color 0.2s; flex-shrink: 0; }
+    .btn-reload:hover { color: var(--fg); }
+    .section-border { border-top: 2px solid var(--fg); padding-top: 1rem; margin-bottom: 3.5rem; }
+    .news-grid { display: grid; grid-template-columns: 1fr; }
+    @media (min-width: 600px) { .news-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 900px) { .news-grid { grid-template-columns: repeat(3, 1fr); } }
+    .news-item { border: 1px solid var(--border); padding: 1rem; display: block; transition: background 0.2s; }
+    .news-item:hover { background: var(--secondary); }
+    .news-item .news-meta { font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); margin-bottom: 0.5rem; }
+    .news-item h4 { font-family: var(--serif); font-size: 13px; font-weight: 600; color: var(--fg); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; transition: color 0.2s; }
+    .news-item:hover h4 { color: var(--accent); }
+    .news-skeleton { display: grid; grid-template-columns: 1fr; }
+    @media (min-width: 600px) { .news-skeleton { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 900px) { .news-skeleton { grid-template-columns: repeat(3, 1fr); } }
+    .skel { border: 1px solid var(--border); padding: 1rem; animation: pulse 1.4s ease-in-out infinite; }
+    .skel-line { background: var(--secondary); border-radius: 2px; margin-bottom: 6px; height: 10px; }
+    @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.45} }
+    .sites-grid { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
+    @media (min-width: 600px) { .sites-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 900px) { .sites-grid { grid-template-columns: repeat(3, 1fr); } }
+    .sites-grid.single { grid-template-columns: 1fr; max-width: 440px; }
+    .site-card { border: 1px solid var(--border); display: flex; flex-direction: column; }
+    .site-preview { height: 190px; background: var(--secondary); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; overflow: hidden; }
+    .site-preview .preview-placeholder { text-align: center; pointer-events: none; }
+    .site-preview .preview-placeholder .icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
+    .site-preview .preview-placeholder p { font-size: 11px; text-transform: uppercase; letter-spacing: 0.15em; color: var(--muted); }
+    .preview-hover { position: absolute; inset: 0; background: rgba(19,22,36,0.04); opacity: 0; transition: opacity 0.2s; }
+    .site-preview:hover .preview-hover { opacity: 1; }
+    .site-preview iframe { width: 100%; height: 100%; border: none; position: absolute; inset: 0; }
+    .site-info { padding: 1.25rem; flex: 1; display: flex; flex-direction: column; }
+    .site-info-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem; }
+    .site-info-top h3 { font-family: var(--serif); font-size: 15px; font-weight: 700; color: var(--fg); line-height: 1.3; }
+    .site-tag { font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; border: 1px solid; padding: 2px 6px; white-space: nowrap; flex-shrink: 0; }
+    .site-tag.everyone { border-color: var(--fg); color: var(--fg); }
+    .site-tag.sp-only { border-color: var(--accent); color: var(--accent); }
+    .site-info p { font-size: 12px; color: var(--muted); line-height: 1.6; flex: 1; margin-bottom: 1rem; }
+    .btn-open { display: block; width: 100%; text-align: center; background: var(--fg); color: var(--bg); font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.18em; padding: 0.65rem; transition: opacity 0.2s; }
+    .btn-open:hover { opacity: 0.8; }
+    .dash-footer { border-top: 1px solid var(--border); padding: 1.25rem 1.5rem; }
+    .dash-footer .inner { max-width: 76rem; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; }
+    .dash-footer p { font-size: 11px; color: var(--muted); }
+
+    /* SEARCH */
+    .search-bar { display: flex; gap: 0; margin-bottom: 1rem; }
+    .search-bar input { flex: 1; border: 1px solid var(--border); padding: 0.65rem 0.75rem; font-size: 13px; font-family: var(--sans); background: var(--bg); color: var(--fg); outline: none; transition: border-color 0.2s; }
+    .search-bar input:focus { border-color: var(--fg); }
+    .search-bar button { border: 1px solid var(--fg); background: var(--fg); color: var(--bg); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; padding: 0.65rem 1rem; transition: opacity 0.2s; }
+    .search-bar button:hover { opacity: 0.8; }
+    .search-count { font-size: 11px; color: var(--muted); margin-bottom: 0.75rem; }
+  </style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-lines" id="splashLines"></div>
+  <div class="splash-top">Student Newsletter &middot;</div>
+  <div class="splash-center">
+    <div class="splash-monogram"><div class="c3"></div><div class="c4"></div><span>AP</span></div>
+    <div class="splash-name">Ahilan Pal</div>
+    <div class="splash-rule"><div class="splash-rule-bg"></div><div class="splash-rule-fill"></div></div>
+    <div class="splash-tagline">Newsletter</div>
+  </div>
+  <div class="splash-bottom">South Point High School</div>
+</div>
+
+<div id="app">
+
+  <!-- LANDING PAGE -->
+  <div id="page-landing" class="page active">
+    <div class="top-rule"></div>
+    <header class="site-header">
+      <div class="inner">
+        <div class="logo-wrap">
+          <div class="ap-logo"><span>AP</span></div>
+          <div class="logo-text"><h2>Ahilan Pal</h2><p>South Point High School</p></div>
+        </div>
+        <button class="btn-sub" onclick="openModal()">Subscribe</button>
+      </div>
+    </header>
+    <main class="hero">
+      <div class="hero-body">
+        <div class="hero-text">
+          <div class="section-label">Student Newsletter</div>
+          <h1 class="headline">Ahilan Pal Newsletter</h1>
+          <div class="accent-rule"></div>
+          <p class="hero-desc">A classic and modern newsletter by Ahilan Pal from South Point High School, featuring club work, student creativity, technology, science, and independent news projects.</p>
+          <button class="btn-primary" onclick="openModal()">Subscribe Now</button>
+                        <p><strong>Privacy Policy</strong>
+              This website collects data for the maintainance of subscriptions. We do not sell private information.
+            This website is solely for education purposes. This website leads to other webpages and we are not responsible for 
+            their content or privacy practices. Please download the QR code with caution, double check the destination before 
+            clicking. We are conscious with your privacy.</p>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:0.5rem;margin-top:0.5rem;">
+          <div class="qr-card">
+            <div class="qr-card-label">Scan to Subscribe</div>
+            <div class="qr-frame"><div class="c3"></div><div class="c4"></div><div id="qrcode"></div></div>
+            <div class="qr-meta">
+              <div class="ap-mini"><span>AP</span></div>
+              <h3>Ahilan Pal Newsletter</h3>
+              <p>South Point</p>
+            </div>
+            <button class="btn-dl" onclick="downloadQR()">&#8595; Download QR</button>
+          </div>
+          <p class="qr-hint">Print &amp; share at South Point to grow your readership</p>
+        </div>
+      </div>
+      <div class="features">
+        <div class="feature-col"><p class="cat">What you get</p><h3>Tech &amp; Science News</h3><p>Curated, auto-refreshing technology news from around the world, delivered in one place.</p></div>
+        <div class="feature-col"><p class="cat">Independent Journalism</p><h3>NEWSAREA</h3><p>Ahilan's own news platform covering stories that matter to students and curious minds.</p></div>
+        <div class="feature-col"><p class="cat">South Point Clubs</p><h3>CS &amp; Science Clubs</h3><p>Exclusive access to South Point Computer Science and Science Club projects and updates.</p></div>
+      </div>
+    </main>
+    <footer class="site-footer">
+      <div class="inner"><p>&copy; 2026 Ahilan Pal &middot; South Point High School</p></div>
+    </footer>
+    <div class="top-rule"></div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="page-dashboard" class="page">
+    <div class="top-rule"></div>
+    <header class="dash-header">
+      <div class="inner">
+        <div class="dash-logo-wrap">
+          <div class="ap-logo-sm"><span>AP</span></div>
+          <div class="dash-logo-text"><h2>Ahilan Pal Newsletter</h2><p id="dash-welcome">Welcome</p></div>
+        </div>
+      </div>
+    </header>
+    <div class="ticker">
+      <div class="inner">
+        <span class="ticker-label">Live Tech News</span>
+        <div class="ticker-text" id="tickerText"><span style="font-size:12px;opacity:0.7;">Loading...</span></div>
+        <button class="ticker-refresh" onclick="fetchNews()">&#8635; Refresh</button>
+      </div>
+    </div>
+    <div class="dash-main">
+      <div class="section-head">
+        <div><p class="sub">Latest</p><h2>Technology News</h2></div>
+        <button class="btn-reload" onclick="fetchNews()">&#8635; Reload</button>
+      </div>
+      <div class="section-border">
+        <!-- Search bar -->
+        <div class="search-bar">
+          <input type="text" id="newsSearch" placeholder="Search news headlines..." oninput="searchNews()" />
+          <button onclick="searchNews()">Search</button>
+        </div>
+        <div class="search-count" id="searchCount"></div>
+        <div id="newsContainer">
+          <div class="news-skeleton" id="newsSkeleton">
+            <div class="skel"><div class="skel-line" style="width:60%"></div><div class="skel-line" style="width:90%"></div><div class="skel-line" style="width:45%"></div></div>
+            <div class="skel"><div class="skel-line" style="width:75%"></div><div class="skel-line" style="width:100%"></div><div class="skel-line" style="width:55%"></div></div>
+            <div class="skel"><div class="skel-line" style="width:50%"></div><div class="skel-line" style="width:80%"></div><div class="skel-line" style="width:65%"></div></div>
+            <div class="skel"><div class="skel-line" style="width:70%"></div><div class="skel-line" style="width:95%"></div><div class="skel-line" style="width:40%"></div></div>
+            <div class="skel"><div class="skel-line" style="width:65%"></div><div class="skel-line" style="width:85%"></div><div class="skel-line" style="width:50%"></div></div>
+            <div class="skel"><div class="skel-line" style="width:80%"></div><div class="skel-line" style="width:70%"></div><div class="skel-line" style="width:60%"></div></div>
+          </div>
+          <div class="news-grid" id="newsGrid" style="display:none;"></div>
+        </div>
+      </div>
+      <div class="section-head">
+        <div><p class="sub">My Platforms</p><h2 id="sitesHeading">My Website</h2></div>
+      </div>
+      <div class="section-border">
+        <div class="sites-grid" id="sitesGrid"></div>
+      </div>
+    </div>
+    <p style="font-size: 13px; color: #7a7a8c;">
+      <strong>Privacy Policy</strong>
+      <br> 
+      Your privacy is important to us. By subscribing to the Ahilan Pal Newsletter, you consent to the collection of your personal
+       information (name, phone number, email) for the purpose of managing your subscription and sending you updates. This 
+       information will be shared with Ahilan Pal via WhatsApp for subscription confirmation and communication. We do not sell or 
+       share your information with third parties. By clicking to go to other websites you agree to their terms and conditions. 
+       Buttons or text leading to other websites are not affiliated with Ahilan Pal Newsletter and may have different privacy policies. 
+       Please review the privacy policies of any third-party sites you visit. When you go to other websites you are responsible 
+       for your actions and data on those sites and we will not be held responsible. For any questions or concerns  please 
+       contact Ahilan Pal at +91 90075 68652 via WhatsApp or email at ahilanpal64@gmail.com.
+    </p>
+    <footer class="dash-footer" style="text-align: center;">
+      <div class="inner" style="text-align: center;">
+        <p>&copy; 2026 Ahilan Pal &middot; South Point High School</p>
+        <p>News auto-reloads every 5 minutes</p>
+      </div>
+    </footer>
+    <div class="top-rule"></div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div id="modal-overlay" onclick="handleOverlayClick(event)">
+  <div class="modal">
+    <div class="modal-top-bar"></div>
+    <div class="modal-body">
+      <div class="modal-head">
+        <div class="modal-logo"><span>AP</span></div>
+        <div class="modal-title"><h3>Subscribe</h3><p>Ahilan Pal Newsletter</p></div>
+      </div>
+     
+      <hr class="modal-divider" />
+      <div id="form-wrap">
+        <span class="form-section-label">Personal Details</span>
+        <div class="form-group"><label>Full Name <span class="req">*</span></label><input type="text" id="f-name" placeholder="Your full name" /><p class="err-msg" id="err-name" style="display:none;"></p></div>
+        <div class="form-group"><label>Phone Number <span class="req">*</span></label><input type="tel" id="f-phone" placeholder="+91 XXXXX XXXXX" /><p class="err-msg" id="err-phone" style="display:none;"></p></div>
+        <div class="form-group"><label>Email ID</label><input type="email" id="f-email" placeholder="your@email.com (optional)" /></div>
+         <label>
+            <input type="checkbox" onchange="toggleSP()" type="checkbox" id="privacy_policy" name="privacy_policy" required/>
+            <div class="sp-label-text" style="font-size:15px"><p>I agree with the privacy policy</p></div>
+          </label>
+      <div class="sp-toggle">
+          <label>
+            <input type="checkbox" id="sp-check" onchange="toggleSP()" />
+            <div class="sp-label-text"><p>I study at South Point School</p><p>Check this to unlock club website access</p></div>
+          </label>
+        </div>
+        <div class="sp-details" id="sp-details">
+          <span class="form-section-label">South Point Details</span>
+          <div class="grid-2">
+            <div class="form-group"><label>Class <span class="req">*</span></label><input type="text" id="f-spclass" placeholder="e.g. XI" /><p class="err-msg" id="err-spclass" style="display:none;"></p></div>
+            <div class="form-group"><label>Section <span class="req">*</span></label><input type="text" id="f-spsection" placeholder="e.g. A" /><p class="err-msg" id="err-spsection" style="display:none;"></p></div>
+          </div>
+          <div class="form-group"><label>Session <span class="req">*</span></label><input type="text" id="f-spsession" placeholder="e.g. Morning / Afternoon" /><p class="err-msg" id="err-spsession" style="display:none;"></p></div>
+        </div>
+        <button class="btn-submit" onclick="submitForm()">Subscribe &amp; Continue →</button>
+        <p class="form-note">Your details will be shared with Ahilan Pal via WhatsApp. Fields marked <span style="color:var(--accent)">*</span> are required.</p>
+      </div>
+      <div class="success-state" id="success-wrap" style="display:none;">
+        <div class="check">✓</div>
+        <h3>Welcome aboard!</h3>
+        <p>WhatsApp is opening. Redirecting you...</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── SPLASH ── */
+(function(){
+  var lines = document.getElementById('splashLines');
+  for(var i=0;i<18;i++){var d=document.createElement('div');lines.appendChild(d);}
+  setTimeout(function(){document.getElementById('splash').classList.add('splash-animate');},100);
+  setTimeout(function(){document.getElementById('splash').classList.add('fade-out');},2600);
+  setTimeout(function(){document.getElementById('splash').style.display='none';},3400);
+})();
+
+/* ── QR CODE ── */
+var qrInstance=null;
+(function(){
+  var url=window.location.href.split('?')[0].split('#')[0];
+  qrInstance=new QRCode(document.getElementById('qrcode'),{text:url,width:150,height:150,colorDark:'#131624',colorLight:'#F7F4EE',correctLevel:QRCode.CorrectLevel.H});
+})();
+
+function downloadQR(){
+  var canvas=document.querySelector('#qrcode canvas');
+  if(!canvas){alert('Right-click the QR code image to save it.');return;}
+  var p=28,s=150,t=s+p*2,out=document.createElement('canvas');
+  out.width=t;out.height=t+60;
+  var ctx=out.getContext('2d');
+  ctx.fillStyle='#F7F4EE';ctx.fillRect(0,0,out.width,out.height);
+  ctx.strokeStyle='#131624';ctx.lineWidth=2;ctx.strokeRect(p-8,p-8,s+16,s+16);
+  ctx.drawImage(canvas,p,p,s,s);
+  ctx.fillStyle='#131624';ctx.font='bold 13px Georgia,serif';ctx.textAlign='center';ctx.fillText('Ahilan Pal Newsletter',t/2,t+22);
+  ctx.fillStyle='#7a7a8c';ctx.font='9px Arial,sans-serif';ctx.fillText('SCAN TO SUBSCRIBE',t/2,t+42);
+  var a=document.createElement('a');a.download='ahilan-pal-newsletter-qr.png';a.href=out.toDataURL('image/png');a.click();
+}
+
+/* ── MODAL ── */
+function openModal(){document.getElementById('modal-overlay').classList.add('open');}
+function closeModal(){document.getElementById('modal-overlay').classList.remove('open');}
+function handleOverlayClick(e){if(e.target===document.getElementById('modal-overlay'))closeModal();}
+function toggleSP(){document.getElementById('sp-details').classList.toggle('show',document.getElementById('sp-check').checked);}
+
+function setError(id,msg){
+  var el=document.getElementById('err-'+id),inp=document.getElementById('f-'+id);
+  if(msg){el.textContent=msg;el.style.display='block';inp.classList.add('error');}
+  else{el.style.display='none';inp.classList.remove('error');}
+}
+
+function submitForm(){
+  var name=document.getElementById('f-name').value.trim();
+  var phone=document.getElementById('f-phone').value.trim();
+  var email=document.getElementById('f-email').value.trim();
+  var isSP=document.getElementById('sp-check').checked;
+  var spClass=document.getElementById('f-spclass').value.trim();
+  var spSect=document.getElementById('f-spsection').value.trim();
+  var spSess=document.getElementById('f-spsession').value.trim();
+  var valid=true;
+  ['name','phone','spclass','spsection','spsession'].forEach(function(k){setError(k,'');});
+  if(!name){setError('name','Full name is required.');valid=false;}
+  if(!phone){setError('phone','Phone number is required.');valid=false;}
+  else if(!/^\+?[0-9\s\-]{7,15}$/.test(phone)){setError('phone','Enter a valid phone number.');valid=false;}
+  if(isSP){
+    if(!spClass){setError('spclass','Class is required.');valid=false;}
+    if(!spSect){setError('spsection','Section is required.');valid=false;}
+    if(!spSess){setError('spsession','Session is required.');valid=false;}
+  }
+  if(!valid)return;
+  var msg='*New Newsletter Subscriber*\n\n*Name:* '+name+'\n*Phone:* '+phone+'\n*Email:* '+(email||'Not provided')+'\n';
+  if(isSP){msg+='\n*South Point Details*\n*Class:* '+spClass+'\n*Section:* '+spSect+'\n*Session:* '+spSess+'\n';}
+  else{msg+='*South Point Student:* No\n';}
+  window.open('https://wa.me/919007568652?text='+encodeURIComponent(msg),'_blank');
+  sessionStorage.setItem('ahilan_sub',JSON.stringify({name:name,phone:phone,email:email,isSP:isSP,spClass:spClass,spSect:spSect,spSess:spSess}));
+  document.getElementById('form-wrap').style.display='none';
+  document.getElementById('success-wrap').style.display='block';
+  setTimeout(function(){closeModal();showDashboard();setTimeout(function(){document.getElementById('form-wrap').style.display='block';document.getElementById('success-wrap').style.display='none';},500);},1300);
+}
+
+/* ── DASHBOARD ── */
+var newsItems=[],tickerIdx=0,tickerTimer=null,newsTimer=null;
+var ALL_SITES=[{url:'https://ahilanpal64-cloud.github.io/newsletter-NEWSAREA/',title:'NEWSAREA',tag:'For Everyone',tagClass:'everyone',desc:"Ahilan Pal's independent student news platform — covering technology, science, and stories that matter to curious minds everywhere.",icon:'📰'}];
+var SP_SITES=[
+  {url:'https://ahilanpal64-cloud.github.io/newsletter-cs-club/',title:'South Point Computer Science Club',tag:'For South Point Students Only',tagClass:'sp-only',desc:'The official hub of the South Point CS Club — featuring coding projects, hackathons, and technology workshops driven by student innovation.',icon:'💻'},
+  {url:'https://ahilanpal64-cloud.github.io/newsletter-science-club/',title:'South Point Science Club',tag:'For South Point Students Only',tagClass:'sp-only',desc:'Explore experiments, research, and scientific discoveries from the Science Club at South Point High School.',icon:'🔬'}
+];
+
+
+
+var FEEDS = [
+  'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Ftechcrunch.com%2Ffeed%2F',
+  'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Ffeeds.arstechnica.com%2Farstechnica%2Findex',
+  'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fwww.theverge.com%2Frss%2Findex.xml',
+  'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fnews.ycombinator.com%2Frss',
+  'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2F9to5mac.com%2Ffeed%2F',
+  'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fwww.engadget.com%2Frss.xml',
+  'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fhackaday.com%2Ffeed%2F',
+  'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fwww.wired.com%2Ffeed%2Frss',
+  'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fstackoverflow.com%2Ffeeds',
+  'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fgithub.blog%2Ffeed%2F',
+  'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fwww.nature.com%2Frss%2Fnews',
+  'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fwww.scientificamerican.com%2Ffeed%2F',
+  'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fwww.space.com%2Frss.xml',
+  'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fwww.tomshardware.com%2Frss.xml',
+  'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fwww.anandtech.com%2Frss%2F',
+  'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fwww.quantamagazine.org%2Ffeed%2F',
+  'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fwww.theguardian.com%2Ftechnology%2Frss',
+  'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fwww.bbc.com%2Fnews%2Ftechnology%2Frss.xml',
+  'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fwww.reddit.com%2Fr%2Ftechnology%2F.rss',
+  'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fwww.androidauthority.com%2Ffeed%2F',
+  'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fwww.xda-developers.com%2Ffeed%2F',
+  'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Ftech.eu%2Ffeed%2F',
+  'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Frestofworld.org%2Ffeed%2F',
+  'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fwww.axios.com%2Ftechnology%2Frss',
+  'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fthenextweb.com%2Ffeed%2F',
+];
+
+function showDashboard(){
+  var raw=sessionStorage.getItem('ahilan_sub');if(!raw)return;
+  var u=JSON.parse(raw);
+  document.getElementById('page-landing').classList.remove('active');
+  document.getElementById('page-dashboard').classList.add('active');
+  var w='Welcome, '+u.name+(u.isSP?' <span class="sp-badge">South Point</span>':'');
+  document.getElementById('dash-welcome').innerHTML=w;
+  var sites=u.isSP?ALL_SITES.concat(SP_SITES):ALL_SITES;
+  document.getElementById('sitesHeading').textContent=u.isSP?'Websites &amp; Clubs':'My Website';
+  var grid=document.getElementById('sitesGrid');
+  grid.className='sites-grid'+(sites.length===1?' single':'');
+  grid.innerHTML='';
+  sites.forEach(function(site){
+    var card=document.createElement('div');card.className='site-card';
+    var key=site.url.replace(/[^a-z0-9]/gi,'');
+    card.innerHTML='<div class="site-preview" id="prev-'+key+'" onclick="togglePreview(this,\''+site.url+'\')"><div class="preview-placeholder"><div class="icon">'+site.icon+'</div><p>Click to preview</p></div><div class="preview-hover"></div></div>'
+      +'<div class="site-info"><div class="site-info-top"><h3>'+site.title+'</h3><span class="site-tag '+site.tagClass+'">'+site.tag+'</span></div><p>'+site.desc+'</p><a href="'+site.url+'" target="_blank" rel="noopener" class="btn-open">Open Website →</a></div>';
+    grid.appendChild(card);
+  });
+  fetchNews();
+  clearInterval(newsTimer);newsTimer=setInterval(fetchNews,5*60*1000);
+  clearInterval(tickerTimer);tickerTimer=setInterval(advanceTicker,4000);
+}
+
+function togglePreview(el,url){
+  var ex=el.querySelector('iframe');
+  if(ex){ex.remove();el.querySelector('.preview-placeholder').style.display='';}
+  else{el.querySelector('.preview-placeholder').style.display='none';var f=document.createElement('iframe');f.src=url;f.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups');el.appendChild(f);}
+}
+
+function fetchNews(){
+  document.getElementById('newsSkeleton').style.display='grid';
+  document.getElementById('newsGrid').style.display='none';
+  newsItems=[];
+  var doneCount=0;
+  FEEDS.forEach(function(feedUrl){
+    fetch(feedUrl)
+      .then(function(r){return r.json();})
+      .then(function(data){
+        if(data&&data.items){
+          data.items.forEach(function(it){it._source=data.feed&&data.feed.title?data.feed.title:'News';});
+          newsItems=newsItems.concat(data.items);
+        }
+        doneCount++;
+        if(doneCount>=FEEDS.length){
+          newsItems=newsItems.sort(function(a,b){return new Date(b.pubDate)-new Date(a.pubDate);});
+          renderNews();
+          advanceTicker();
+        }
+      })
+      .catch(function(){
+        doneCount++;
+        if(doneCount>=FEEDS.length){
+          if(newsItems.length===0){
+            document.getElementById('newsSkeleton').style.display='none';
+            document.getElementById('newsGrid').style.display='grid';
+            document.getElementById('newsGrid').innerHTML='<div style="padding:2rem;color:var(--muted);font-size:13px;text-align:center;grid-column:1/-1;">Unable to load news. Click Reload to try again.</div>';
+          } else {
+            renderNews();
+            advanceTicker();
+          }
+        }
+      });
+  });
+}
+
+function renderNews(){
+  document.getElementById('newsSkeleton').style.display='none';
+  var grid=document.getElementById('newsGrid');
+  grid.style.display='grid';
+  grid.innerHTML='';
+  newsItems.forEach(function(item){
+    var d=new Date(item.pubDate);var ds=d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+    var a=document.createElement('a');a.className='news-item';a.href=item.link;a.target='_blank';a.rel='noopener noreferrer';
+    a.innerHTML='<p class="news-meta">'+item._source+' &middot; '+ds+'</p><h4>'+item.title+'</h4>';
+    grid.appendChild(a);
+  });
+  document.getElementById('searchCount').textContent=newsItems.length+' articles loaded';
+}
+
+function searchNews(){
+  var q=document.getElementById('newsSearch').value.trim().toLowerCase();
+  var grid=document.getElementById('newsGrid');
+  if(!q){renderNews();return;}
+  grid.innerHTML='';
+  var count=0;
+  newsItems.forEach(function(item){
+    if(item.title.toLowerCase().indexOf(q)>-1){
+      count++;
+      var d=new Date(item.pubDate);var ds=d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+      var a=document.createElement('a');a.className='news-item';a.href=item.link;a.target='_blank';a.rel='noopener noreferrer';
+      a.innerHTML='<p class="news-meta">'+item._source+' &middot; '+ds+'</p><h4>'+item.title+'</h4>';
+      grid.appendChild(a);
+    }
+  });
+  document.getElementById('searchCount').textContent=count+' articles found for "'+q+'"';
+}
+
+function advanceTicker(){
+  if(!newsItems.length)return;
+  tickerIdx=(tickerIdx+1)%newsItems.length;
+  var item=newsItems[tickerIdx];
+  document.getElementById('tickerText').innerHTML='<a href="'+item.link+'" target="_blank" rel="noopener">'+item.title+'</a>';
+}
+
+if(sessionStorage.getItem('ahilan_sub'))showDashboard();
+</script>
+</body>
+</html>
